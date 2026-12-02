@@ -145,7 +145,7 @@ defineExpose({
   left: 0;
   right: 0;
   background: var(--color-background);
-  transition: background-color 0.5s ease;
+  /* Text changes theme immediately, so its background must change with it. */
   border-top: 2px solid var(--color-primary);
   padding: var(--spacing-lg);
   cursor: text;

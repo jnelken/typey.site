@@ -138,6 +138,7 @@ html.goodnight {
 }
 
 html.goodnight body {
+  transition: none;
   background-color: var(--color-background);
 }
 
