@@ -11,6 +11,7 @@ import { parseEquation } from '@/features/math/utils/parseEquation';
 import { parsePercent } from '@/features/percent/utils/parsePercent';
 import { parseEatenFood } from '@/features/eaten/utils/parseEatenFood';
 import { parseBell } from '@/features/bell/utils/parseBell';
+import { parseClockTime } from '@/features/bell/utils/parseClockTime';
 import { EASTER_EGGS } from '@/features/analytics/easterEggs';
 import { screenColorForText } from '@/features/effects/utils/screenColor';
 
@@ -21,7 +22,7 @@ export function useEnterKeyHandler({
   soundSystem, speechSystem, screenColorSystem, easterEggsSystem,
   emojisSystem, guideSystem, sillySystem, colorSystem, partySystem,
   nightSystem, mathSystem, percentSystem, eatenSystem, bellSystem,
-  enterNight, exitNight, trackEgg,
+  shootingStarSystem, enterNight, exitNight, trackEgg,
 }) {
   // Crossing the zap line is its own discovery, whichever way the battery got
   // charged — a typed "2000%" or an equation answered in percent.
@@ -84,6 +85,18 @@ export function useEnterKeyHandler({
         return;
       }
       if (isNightExitTrigger(trimmedText)) {
+        // Waking with the daytime word on the prompt counts as a correct copy,
+        // so the stars draw while the night is still on, as the page wakes.
+        // Compared directly rather than through matchesPromptWord, because the
+        // night words are dispatched before the prompt is considered.
+        const onPrompt =
+          typeof trimmedText === 'string' &&
+          trimmedText.toLowerCase() === wordPromptSystem.promptWord?.value?.toLowerCase();
+        if (nightSystem.isActive.value && typingSettings.isWordPromptEnabled.value && onPrompt) {
+          trackEgg(EASTER_EGGS.WORD_PROMPT);
+          wordPromptSystem.nextPromptWord();
+          shootingStarSystem.spawn();
+        }
         exitNight();
         speakAndClear();
         return;
@@ -104,13 +117,15 @@ export function useEnterKeyHandler({
       }
 
       // The prompt only moves on once the word has actually been spelled
-      // right — a wrong try leaves it up for another go.
+      // right — a wrong try leaves it up for another go. At night a correct
+      // copy also draws shooting stars.
       if (
         typingSettings.isWordPromptEnabled.value &&
         wordPromptSystem.matchesPromptWord(trimmedText)
       ) {
         trackEgg(EASTER_EGGS.WORD_PROMPT);
         wordPromptSystem.nextPromptWord();
+        if (nightSystem.isActive.value) shootingStarSystem.spawn();
       }
 
       // Easter eggs guide: show on special command
@@ -197,6 +212,26 @@ export function useEnterKeyHandler({
       if (bell) {
         bellSystem.play(bell);
         trackEgg(EASTER_EGGS.CLOCK_BELL, { quarter: bell.minute });
+        typingState.clearCurrentText();
+        if (typingSettings.isAutoSpeakEnabled.value && speechSystem.isSpeechEnabled.value) {
+          speechSystem.speakLine(lineToSpeak);
+        }
+        return;
+      }
+
+      // A quarter-hour typed with a colon ("1:15") rings the bell with no need
+      // to say "bell". Any other colon time ("3:20") only shows the tower.
+      const clockTime = parseClockTime(trimmedText);
+      if (clockTime) {
+        // parseBell wants the word; a quarter-hour with it added is the same ring.
+        const quarter = parseBell(`${trimmedText} bell`);
+        if (quarter) {
+          bellSystem.play(quarter);
+          trackEgg(EASTER_EGGS.CLOCK_BELL, { quarter: quarter.minute });
+        } else {
+          bellSystem.show(clockTime);
+          trackEgg(EASTER_EGGS.CLOCK_TOWER);
+        }
         typingState.clearCurrentText();
         if (typingSettings.isAutoSpeakEnabled.value && speechSystem.isSpeechEnabled.value) {
           speechSystem.speakLine(lineToSpeak);

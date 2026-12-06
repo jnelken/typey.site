@@ -3,6 +3,7 @@ import {
   randomPrompt,
   emojiForPrompt,
   promptKind,
+  quarterPromptAt,
 } from '@/features/typing/utils/promptWords';
 
 /**
@@ -14,7 +15,7 @@ import {
  * step back to one they want another go at and then forward again through the
  * same ones instead of a fresh random pick.
  */
-export function useWordPrompt() {
+export function useWordPrompt({ now = () => new Date() } = {}) {
   const history = ref([randomPrompt()]);
   const cursor = ref(0);
 
@@ -42,8 +43,18 @@ export function useWordPrompt() {
       cursor.value++;
       return;
     }
-    history.value.push(randomPrompt(promptWord.value));
+    // A minute before a quarter, the next prompt is that quarter's time, so the
+    // child is set up to type it and see the tower.
+    const quarter = quarterPromptAt(now());
+    history.value.push(quarter ?? randomPrompt(promptWord.value));
     cursor.value++;
+  };
+
+  // Puts a word up as the prompt straight away, as a new step at the end of the
+  // history, so stepping back still reaches the prompt that was up before.
+  const showWord = word => {
+    history.value.push(word);
+    cursor.value = history.value.length - 1;
   };
 
   // Back: return to the previous prompt for another go. Returns whether it moved.
@@ -60,6 +71,7 @@ export function useWordPrompt() {
     hasPreviousWord,
     matchesPromptWord,
     nextPromptWord,
+    showWord,
     previousPromptWord,
   };
 }

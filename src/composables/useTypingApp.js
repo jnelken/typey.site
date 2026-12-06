@@ -16,6 +16,8 @@ import { useSillyMode } from '@/features/easter-eggs/composables/useSillyMode';
 import { useColorMode } from '@/features/easter-eggs/composables/useColorMode';
 import { useParty } from '@/features/party/composables/useParty';
 import { useNight } from '@/features/night/composables/useNight';
+import { useShootingStars } from '@/features/effects/composables/useShootingStars';
+import { daytimePrompt } from '@/features/night/utils/nightMode';
 import { useMathAnimation } from '@/features/math/composables/useMathAnimation';
 import { usePercentAnimation } from '@/features/percent/composables/usePercentAnimation';
 import { useZaps } from '@/features/percent/composables/useZaps';
@@ -55,6 +57,7 @@ export function createTypingApp() {
   const colorSystem = useColorMode();
   const partySystem = useParty();
   const nightSystem = useNight();
+  const shootingStarSystem = useShootingStars();
   const trackEgg = createEasterEggTracker(capture);
 
   // One entry path for every way into night — goodnight, black/moon/night,
@@ -69,7 +72,14 @@ export function createTypingApp() {
     // governs it. `resetScreenColor` would not do: it writes the daylight hex
     // inline, and inline beats a class.
     screenColorSystem.clearScreenColor();
-    if (!already) trackEgg(EASTER_EGGS.NIGHT, { enabled: true });
+    if (!already) {
+      trackEgg(EASTER_EGGS.NIGHT, { enabled: true });
+      // The first word up top at night is a daytime phrase, so the way out is on
+      // the page rather than something the child has to already know.
+      if (typingSettings.isWordPromptEnabled.value) {
+        wordPromptSystem.showWord(daytimePrompt());
+      }
+    }
   };
 
   const exitNight = () => {
@@ -94,7 +104,7 @@ export function createTypingApp() {
     soundSystem, speechSystem, screenColorSystem, easterEggsSystem,
     emojisSystem, guideSystem, sillySystem, colorSystem, partySystem,
     nightSystem, mathSystem, percentSystem, eatenSystem, bellSystem,
-    enterNight, exitNight, trackEgg,
+    shootingStarSystem, enterNight, exitNight, trackEgg,
   });
 
   // Initialize event handlers
@@ -253,6 +263,7 @@ export function createTypingApp() {
     partyBursts: partySystem.bursts,
     isNightModeActive: nightSystem.isActive,
     nightStars: nightSystem.stars,
+    shootingStars: shootingStarSystem.streaks,
 
     // Word guide
     guideVisible: guideSystem.guideVisible,

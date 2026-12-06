@@ -63,6 +63,7 @@ const letters = computed(() => {
 const LABELS = {
   number: 'Type this number:',
   dollars: 'Type this amount:',
+  time: 'Type this time:',
   word: 'Type this word:',
 };
 const label = computed(() => LABELS[promptType.value] ?? LABELS.word);

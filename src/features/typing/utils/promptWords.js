@@ -34,14 +34,29 @@ const NUMBER_CHANCE = 0.08;
 const DOLLAR_CHANCE = 0.07;
 const PERCENT_CHANCE = 0.05;
 
-/** The kind of prompt a string is: 'number', 'dollars', 'percent' or 'word'. */
+/** The kind of prompt a string is: 'number', 'dollars', 'percent', 'time' or 'word'. */
 export function promptKind(prompt) {
   if (typeof prompt !== 'string') return 'word';
   const trimmed = prompt.trim();
   if (/^\$\d+$/.test(trimmed)) return 'dollars';
   if (/^\d{1,3}%$/.test(trimmed)) return 'percent';
+  if (/^\d{1,2}:\d{2}$/.test(trimmed)) return 'time';
   if (/^\d+$/.test(trimmed)) return 'number';
   return 'word';
+}
+
+/**
+ * The quarter-hour a minute before it, as the time to type: at 1:14 that is
+ * "1:15", at 1:59 it is "2:00". Null at any other minute, so the prompt only
+ * steers toward a quarter when one is a minute away.
+ */
+export function quarterPromptAt(date) {
+  if (!(date instanceof Date) || date.getMinutes() % 15 !== 14) return null;
+  const nextMinute = (Math.floor(date.getMinutes() / 15) + 1) * 15;
+  const hour24 = nextMinute === 60 ? (date.getHours() + 1) % 24 : date.getHours();
+  const minute = nextMinute % 60;
+  const hour12 = hour24 % 12 || 12;
+  return `${hour12}:${String(minute).padStart(2, '0')}`;
 }
 
 /**
@@ -56,6 +71,8 @@ export function emojiForPrompt(prompt) {
       return '🔋';
     case 'number':
       return '🎈';
+    case 'time':
+      return '🕰️';
     default:
       return emojiForWord(prompt);
   }
