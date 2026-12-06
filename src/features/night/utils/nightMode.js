@@ -44,6 +44,17 @@ export const NIGHT_EXIT_TRIGGERS = Object.freeze([
 // Back-compat alias: older call sites and Silly Mode meant the toggle pair.
 export const NIGHT_TRIGGERS = NIGHT_TOGGLE_TRIGGERS;
 
+/**
+ * A daytime phrase for the prompt at the top of a night. Every entry is one of
+ * the exit words above, so whichever one comes up is a way out: typing it
+ * wakes the page. `random` is injected so a spec can pin the pick.
+ */
+export function daytimePrompt(random = Math.random) {
+  const last = NIGHT_EXIT_TRIGGERS.length - 1;
+  const index = Math.min(last, Math.floor(random() * NIGHT_EXIT_TRIGGERS.length));
+  return NIGHT_EXIT_TRIGGERS[index];
+}
+
 /** Every night/light whole-line command — for Silly Mode exclusion. */
 export const NIGHT_MODE_TRIGGERS = Object.freeze([
   ...NIGHT_TOGGLE_TRIGGERS,

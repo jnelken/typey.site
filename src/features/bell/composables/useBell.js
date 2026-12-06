@@ -2,6 +2,10 @@ import { ref, getCurrentScope, onScopeDispose } from 'vue';
 import { buildSchedule, scheduleDuration } from '@/features/bell/utils/westminster';
 import { swingAngle } from '@/features/bell/utils/bellSwing';
 
+// How long a bare time keeps the tower up. Long enough to read the caption and
+// see one full swing, short enough that the page is clear by the next line.
+const SHOW_SECONDS = 2.5;
+
 const prefersReducedMotion = () =>
   typeof window !== 'undefined' &&
   typeof window.matchMedia === 'function' &&
@@ -27,7 +31,8 @@ export function useBell({
     typeof cancelAnimationFrame === 'function' ? cancelAnimationFrame(id) : clearTimeout(id),
   reducedMotion = prefersReducedMotion,
 } = {}) {
-  // { label, hour, minute, reducedMotion } while ringing, otherwise null.
+  // { label, hour, minute, reducedMotion, seconds, shakes } while up, otherwise null.
+  // `shakes` is true only for a ring; a bare time shows the tower without it.
   const current = ref(null);
   const angle = ref(0);
 
@@ -74,7 +79,14 @@ export function useBell({
     duration = scheduleDuration(events);
     startedAt = now();
     const still = reducedMotion();
-    current.value = { label: bell.label, hour: bell.hour, minute: bell.minute, reducedMotion: still };
+    current.value = {
+      label: bell.label,
+      hour: bell.hour,
+      minute: bell.minute,
+      reducedMotion: still,
+      seconds: duration,
+      shakes: true,
+    };
     playSchedule(events);
 
     // Also end on a timer: background tabs pause animation frames, while the
@@ -84,7 +96,31 @@ export function useBell({
     return true;
   };
 
+  // `clock` is a parseClockTime() result. The tower shows and swings once, the
+  // way a toll would, but nothing is scheduled to the audio: a bare time is
+  // something to look at, and "bell" after it is what rings. Shares the same
+  // clear path, so Escape and retriggering take it down like a ring.
+  const show = clock => {
+    clear();
+    if (!clock) return false;
+    events = [{ time: 0, type: 'toll' }];
+    duration = SHOW_SECONDS;
+    startedAt = now();
+    const still = reducedMotion();
+    current.value = {
+      label: clock.label,
+      hour: clock.hour,
+      minute: clock.minute,
+      reducedMotion: still,
+      seconds: duration,
+      shakes: false,
+    };
+    endTimer = setTimeout(clear, duration * 1000);
+    if (!still) frame = requestFrame(tick);
+    return true;
+  };
+
   if (getCurrentScope()) onScopeDispose(clear);
 
-  return { current, angle, play, clear };
+  return { current, angle, play, show, clear };
 }

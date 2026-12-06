@@ -37,6 +37,7 @@
     <NightSky
       :active="typingApp.isNightModeActive.value"
       :stars="typingApp.nightStars.value" />
+    <ShootingStars :streaks="typingApp.shootingStars.value" />
     <Balloons :balloons="typingApp.balloons.value" />
     <Emojis :effects="typingApp.emojiEffects.value" />
     <MathAnimation />
@@ -51,7 +52,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted, nextTick } from 'vue';
+import { ref, watch, onMounted, nextTick } from 'vue';
 import Container from './ui/Container.vue';
 import Text from './ui/Text.vue';
 import Toolbar from './features/typing/components/Toolbar.vue';
@@ -59,6 +60,7 @@ import WordPrompt from './features/typing/components/WordPrompt.vue';
 import TypingArea from './features/typing/components/TypingArea.vue';
 import InputSection from './features/typing/components/InputSection.vue';
 import NightSky from './features/night/components/NightSky.vue';
+import ShootingStars from './features/effects/components/ShootingStars.vue';
 import Balloons from './features/effects/components/Balloons.vue';
 import Emojis from './features/effects/components/Emojis.vue';
 import MathAnimation from './features/math/components/MathAnimation.vue';
@@ -75,6 +77,22 @@ const showSpeechDebug = new URLSearchParams(window.location.search).has('debug')
 // Create and provide the typing app context
 const typingApp = createTypingApp();
 provideTypingApp(typingApp);
+
+// The screen shakes for as long as the bell rings, unless motion is reduced.
+// Done on <html> so the class survives any re-render of the app.
+const SHAKE_CLASS = 'bell-shaking';
+watch(
+  () => typingApp.bell.value,
+  bell => {
+    const root = document.documentElement;
+    root.classList.remove(SHAKE_CLASS);
+    if (!bell || bell.reducedMotion || !bell.shakes) return;
+    root.style.setProperty('--bell-seconds', `${bell.seconds}s`);
+    // Restart the shake when a new bell rings straight after one.
+    void root.offsetWidth;
+    root.classList.add(SHAKE_CLASS);
+  }
+);
 
 const focusInput = () => {
   if (inputSection.value) {

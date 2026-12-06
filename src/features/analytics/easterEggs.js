@@ -16,6 +16,7 @@ export const EASTER_EGGS = Object.freeze({
   SCREEN_COLOR: 'screen_color',
   WORD_PROMPT: 'word_prompt',
   CLOCK_BELL: 'clock_bell',
+  CLOCK_TOWER: 'clock_tower',
 });
 
 /**
