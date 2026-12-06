@@ -73,6 +73,18 @@ export function useEnterKeyHandler({
       // Night / light commands resolve before screen washes or ordinary word
       // effects. Whole-line "black" must open night, not wash the page slate;
       // "moon" / "sun" / "light" must not fall through to their emoji swarms.
+      // "goodnight" is a secret word that can be the prompt. Typing it while it
+      // is the prompt counts as a correct copy, and still toggles night below.
+      // Compared directly, as the night words are dispatched before the prompt.
+      if (
+        trimmedText.toLowerCase() === 'goodnight' &&
+        typingSettings.isWordPromptEnabled.value &&
+        wordPromptSystem.promptWord?.value?.toLowerCase() === 'goodnight'
+      ) {
+        trackEgg(EASTER_EGGS.WORD_PROMPT);
+        wordPromptSystem.nextPromptWord();
+        if (nightSystem.isActive.value) shootingStarSystem.spawn();
+      }
       if (isNightTrigger(trimmedText)) {
         if (nightSystem.isActive.value) exitNight();
         else enterNight();
