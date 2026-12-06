@@ -100,14 +100,27 @@ const focusInput = () => {
   }
 };
 
+// Anything a child types into (the Words search, the settings fields) keeps its
+// focus; only the typing line should take it back.
+const isTextEntry = element =>
+  !!element && typeof element.matches === 'function' &&
+  element.matches('input, textarea, select, [contenteditable="true"]');
+
 const handleGlobalClick = event => {
-  // Don't refocus if clicking on the input itself
+  // Don't refocus if clicking on the input itself, or on a field
   if (event.target.closest('.input-section')) {
     return;
   }
+  if (event.target.closest('input, textarea, select, [contenteditable]')) {
+    return;
+  }
 
-  // Small delay to allow click actions to complete
+  // Small delay to allow click actions to complete. Checked again when it fires:
+  // a search box that was clicked into, or a Words/Settings panel still open,
+  // keeps the focus it has.
   setTimeout(() => {
+    if (document.querySelector('.modal-overlay')) return;
+    if (isTextEntry(document.activeElement)) return;
     focusInput();
   }, 500);
 };
