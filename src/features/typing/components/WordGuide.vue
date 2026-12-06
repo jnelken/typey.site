@@ -52,7 +52,9 @@
         <li
           v-for="secret in typingApp.guideSecrets.value"
           :key="secret.word"
-          class="guide-card secret">
+          class="guide-card secret"
+          :class="{ promptable: secret.promptable }"
+          @click="secret.promptable && typingApp.setPromptWord(secret.word)">
           <span class="card-emojis">{{ secret.emoji }}</span>
           <span class="card-word" :class="{ caps: typingApp.isCapsLockEnabled.value }">
             {{ secret.word }}
@@ -153,6 +155,9 @@ const typingApp = useTypingApp();
 .guide-card.secret {
   cursor: default;
   background: #fdf6e6;
+}
+.guide-card.secret.promptable {
+  cursor: pointer;
 }
 .guide-card.secret:hover {
   transform: none;
